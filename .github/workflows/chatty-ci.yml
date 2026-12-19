@@ -24,9 +24,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify and extract project archive
+      - name: Reassemble and extract Chatty source archive
         run: |
+          cat .upload/chatty-source.*.b64 > /tmp/chatty-source.b64
+          base64 --decode /tmp/chatty-source.b64 > Chatty_Project.tar.xz
           test -s Chatty_Project.tar.xz
+          tar -tJf Chatty_Project.tar.xz >/dev/null
           mkdir -p _chatty_source
           tar -xJf Chatty_Project.tar.xz -C _chatty_source
           test -f _chatty_source/Chatty_Complete_Project/pubspec.yaml
