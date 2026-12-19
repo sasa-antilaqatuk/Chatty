@@ -59,12 +59,12 @@ jobs:
           notifications = "lib/features/notifications/data/notification_service.dart"
           replace_once(
               notifications,
-              "      textAccept: 'Accept',\\n      textDecline: 'Decline',\\n",
+              "      textAccept: 'Accept',\n      textDecline: 'Decline',\n",
               "",
           )
 
           chat = "lib/features/messages/presentation/chat_screen.dart"
-          replace_once(chat, "import 'dart:io';", "import 'dart:io';\\nimport 'dart:ui' as ui;")
+          replace_once(chat, "import 'dart:io';", "import 'dart:io';\nimport 'dart:ui' as ui;")
           replace_once(chat, "FilePicker.platform.pickFiles(", "FilePicker.pickFiles(")
           replace_once(chat, "final result = await FilePicker.pickFiles(", "final files = await FilePicker.pickFiles(")
           replace_once(chat, "final file = result?.files.single;", "final file = files.isEmpty ? null : files.first;")
@@ -74,7 +74,7 @@ jobs:
           (root / chat).write_text(source.replace("TextDirection.", "ui.TextDirection."))
 
           home = "lib/features/home/presentation/home_screen.dart"
-          replace_once(home, "import 'dart:async';", "import 'dart:async';\\nimport 'dart:ui' as ui;")
+          replace_once(home, "import 'dart:async';", "import 'dart:async';\nimport 'dart:ui' as ui;")
           replace_once(home, "textDirection: TextDirection.ltr", "textDirection: ui.TextDirection.ltr")
 
           print("Applied verified Firebase, CallKit, File Picker, RTL and Android API compatibility fixes.")
@@ -125,7 +125,7 @@ jobs:
                   min_found = True
           if not compile_found or not min_found:
               raise SystemExit(f"Could not update Android SDK settings (compile={compile_found}, min={min_found})")
-          p.write_text("\\n".join(lines) + "\\n")
+          p.write_text("\n".join(lines) + "\n")
           PY
           grep -nE "compileSdk|minSdk" android/app/build.gradle.kts
 
