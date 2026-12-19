@@ -1,0 +1,49 @@
+--- a/lib/core/config/firebase_bootstrap.dart
++++ b/lib/core/config/firebase_bootstrap.dart
+@@
+-      androidProvider: kReleaseMode
++      providerAndroid: kReleaseMode
+           ? AndroidProvider.playIntegrity
+           : AndroidProvider.debug,
+-      appleProvider: kReleaseMode
++      providerApple: kReleaseMode
+           ? AppleProvider.appAttest
+           : AppleProvider.debug,
+--- a/lib/features/notifications/data/notification_service.dart
++++ b/lib/features/notifications/data/notification_service.dart
+@@
+-      textAccept: 'Accept',
+-      textDecline: 'Decline',
+       duration: 30000,
+--- a/lib/features/messages/presentation/chat_screen.dart
++++ b/lib/features/messages/presentation/chat_screen.dart
+@@
+ import 'dart:async';
+ import 'dart:io';
++import 'dart:ui' as ui;
+@@
+-      final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: const ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'txt', 'zip']);
+-      final file = result?.files.single;
++      final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: const ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'txt', 'zip']);
++      final file = files.isEmpty ? null : files.first;
+@@
+-            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.only(topStart: const Radius.circular(18), topEnd: const Radius.circular(18), bottomStart: Radius.circular(isMine ? 18 : 5), bottomEnd: Radius.circular(isMine ? 5 : 18))),
++            decoration: BoxDecoration(color: color, borderRadius: BorderRadiusDirectional.only(topStart: const Radius.circular(18), topEnd: const Radius.circular(18), bottomStart: Radius.circular(isMine ? 18 : 5), bottomEnd: Radius.circular(isMine ? 5 : 18))),
+@@
+-TextDirection _detectTextDirection(String value) {
++ui.TextDirection _detectTextDirection(String value) {
+@@
+-  if (arabicMatch == null) return TextDirection.ltr;
+-  if (latinMatch == null) return TextDirection.rtl;
+-  return arabicMatch.start <= latinMatch.start ? TextDirection.rtl : TextDirection.ltr;
++  if (arabicMatch == null) return ui.TextDirection.ltr;
++  if (latinMatch == null) return ui.TextDirection.rtl;
++  return arabicMatch.start <= latinMatch.start ? ui.TextDirection.rtl : ui.TextDirection.ltr;
+--- a/lib/features/home/presentation/home_screen.dart
++++ b/lib/features/home/presentation/home_screen.dart
+@@
+ import 'dart:async';
++import 'dart:ui' as ui;
+@@
+-                        Text(widget.user.phoneNumber ?? '', textDirection: TextDirection.ltr, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
++                        Text(widget.user.phoneNumber ?? '', textDirection: ui.TextDirection.ltr, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
