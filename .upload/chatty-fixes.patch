@@ -1,0 +1,123 @@
+--- a/lib/features/calls/presentation/call_screen.dart
++++ b/lib/features/calls/presentation/call_screen.dart
+@@ -203,7 +203,17 @@
+   Widget build(BuildContext context) {
+     final callAsync = ref.watch(callDocumentProvider(widget.callId));
+     final call = callAsync.value;
+-    final peerName = (widget.direction == 'outgoing' ? call?['calleeName'] : call?['callerName']) as String? ?? 'Chatty contact';
++    final String peerName;
++    if (call == null) {
++      peerName = 'Chatty contact';
++    } else {
++      final dynamic candidateName = widget.direction == 'outgoing'
++          ? call['calleeName']
++          : call['callerName'];
++      peerName = candidateName is String && candidateName.isNotEmpty
++          ? candidateName
++          : 'Chatty contact';
++    }
+     final isVideo = call?['media'] == 'video';
+     return Scaffold(
+       backgroundColor: const Color(0xFF0B1020),
+@@ -211,7 +221,28 @@
+         if (isVideo && _remoteRenderer.srcObject != null)
+           Positioned.fill(child: RTCVideoView(_remoteRenderer, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover))
+         else
+-          const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: <Color>[Color(0xFF17233D), Color(0xFF090E1A)])), child: Center(child: CircleAvatar(radius: 66, backgroundColor: Color(0xFF263A59), child: Icon(Icons.person_rounded, size: 74, color: Colors.white70)))),
++          const Positioned.fill(
++            child: DecoratedBox(
++              decoration: BoxDecoration(
++                gradient: LinearGradient(
++                  begin: Alignment.topCenter,
++                  end: Alignment.bottomCenter,
++                  colors: <Color>[Color(0xFF17233D), Color(0xFF090E1A)],
++                ),
++              ),
++              child: Center(
++                child: CircleAvatar(
++                  radius: 66,
++                  backgroundColor: Color(0xFF263A59),
++                  child: Icon(
++                    Icons.person_rounded,
++                    size: 74,
++                    color: Colors.white70,
++                  ),
++                ),
++              ),
++            ),
++          ),
+         PositionedDirectional(top: 34, start: 20, end: 20, child: Column(children: <Widget>[
+           Text(peerName, style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.bold)),
+           const SizedBox(height: 8),
+--- a/lib/features/messages/presentation/chat_screen.dart
++++ b/lib/features/messages/presentation/chat_screen.dart
+@@ -270,7 +270,23 @@
+       showDragHandle: true,
+       builder: (context) => SafeArea(
+         child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+-          Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Wrap(spacing: 8, children: <String>['❤️', '😂', '👍', '😮', '😢', '🙏'].map((emoji) => IconButton(onPressed: () => Navigator.pop(context, 'react:$emoji'), icon: Text(emoji, style: const TextStyle(fontSize: 24))).toList())),
++          Padding(
++            padding: const EdgeInsets.symmetric(horizontal: 16),
++            child: Wrap(
++              spacing: 8,
++              children: <String>['❤️', '😂', '👍', '😮', '😢', '🙏']
++                  .map(
++                    (emoji) => IconButton(
++                      onPressed: () => Navigator.pop(context, 'react:$emoji'),
++                      icon: Text(
++                        emoji,
++                        style: const TextStyle(fontSize: 24),
++                      ),
++                    ),
++                  )
++                  .toList(),
++            ),
++          ),
+           ListTile(leading: const Icon(Icons.reply_rounded), title: const Text('Reply'), onTap: () => Navigator.pop(context, 'reply')),
+           ListTile(leading: const Icon(Icons.forward_rounded), title: const Text('Forward'), onTap: () => Navigator.pop(context, 'forward')),
+           if (message.text.isNotEmpty) ListTile(leading: const Icon(Icons.copy_rounded), title: const Text('Copy text'), onTap: () => Navigator.pop(context, 'copy')),
+--- a/lib/features/status/presentation/status_screen.dart
++++ b/lib/features/status/presentation/status_screen.dart
+@@ -68,10 +68,38 @@
+         statuses.when(
+           loading: () => const Center(child: CircularProgressIndicator()),
+           error: (error, stack) => Text('Could not load statuses: $error'),
+-          data: (items) => items.isEmpty ? Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(chattyCopy(context, 'لا توجد حالات نشطة حتى الآن.', 'No active statuses yet.'))) : Column(children: items.map((item) => _StatusCard(item: item, onOpen: () async {
+-            final uid = _uid;
+-            if (uid != null) await ref.read(statusRepositoryProvider).markViewed(statusId: item['id'] as String, uid: uid);
+-          })).toList()),
++          data: (items) {
++            if (items.isEmpty) {
++              return Padding(
++                padding: const EdgeInsets.all(24),
++                child: Center(
++                  child: Text(
++                    chattyCopy(
++                      context,
++                      'لا توجد حالات نشطة حتى الآن.',
++                      'No active statuses yet.',
++                    ),
++                  ),
++                ),
++              );
++            }
++            return Column(
++              children: items.map((item) {
++                return _StatusCard(
++                  item: item,
++                  onOpen: () async {
++                    final uid = _uid;
++                    if (uid != null) {
++                      await ref.read(statusRepositoryProvider).markViewed(
++                            statusId: item['id'] as String,
++                            uid: uid,
++                          );
++                    }
++                  },
++                );
++              }).toList(),
++            );
++          },
+         ),
+       ]),
+     );
