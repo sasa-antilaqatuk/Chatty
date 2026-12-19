@@ -53,7 +53,12 @@ jobs:
 
       - name: Generate Android platform files
         working-directory: _chatty_source/Chatty_Complete_Project
-        run: bash scripts/bootstrap_native.sh
+        run: |
+          if [ -f bootstrap_native.sh ] && [ ! -f scripts/bootstrap_native.sh ]; then
+            mkdir -p scripts
+            mv bootstrap_native.sh scripts/bootstrap_native.sh
+          fi
+          bash scripts/bootstrap_native.sh
 
       - name: Install Flutter dependencies
         working-directory: _chatty_source/Chatty_Complete_Project
