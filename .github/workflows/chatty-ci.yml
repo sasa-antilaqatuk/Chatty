@@ -55,6 +55,11 @@ jobs:
           firebase = "lib/core/config/firebase_bootstrap.dart"
           replace_once(firebase, "androidProvider:", "providerAndroid:")
           replace_once(firebase, "appleProvider:", "providerApple:")
+          # firebase_app_check 0.5.x now requires provider objects, not enum values.
+          replace_once(firebase, "AndroidProvider.playIntegrity", "const AndroidPlayIntegrityProvider()")
+          replace_once(firebase, "AndroidProvider.debug", "const AndroidDebugProvider()")
+          replace_once(firebase, "AppleProvider.appAttest", "const AppleAppAttestWithDeviceCheckFallbackProvider()")
+          replace_once(firebase, "AppleProvider.debug", "const AppleDebugProvider()")
 
           notifications = "lib/features/notifications/data/notification_service.dart"
           replace_once(
@@ -150,12 +155,12 @@ jobs:
         run: sha256sum build/app/outputs/flutter-apk/app-debug.apk > build/app/outputs/flutter-apk/SHA256SUMS.txt
 
       - name: Upload APK artifact
-        if: always()
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: chatty-android-debug-apk
           path: |
             _chatty_source/Chatty_Complete_Project/build/app/outputs/flutter-apk/app-debug.apk
             _chatty_source/Chatty_Complete_Project/build/app/outputs/flutter-apk/SHA256SUMS.txt
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30
