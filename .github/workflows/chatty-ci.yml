@@ -38,7 +38,97 @@ jobs:
         run: patch --batch --forward -p1 -d _chatty_source/Chatty_Complete_Project < .upload/chatty-fixes.patch
 
       - name: Apply Flutter package compatibility fixes
-        run: patch --batch --forward -p1 -d _chatty_source/Chatty_Complete_Project < .upload/chatty-compatibility.patch
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path("_chatty_source/Chatty_Complete_Project")
+          replacements = [
+              (
+                  "lib/core/config/firebase_bootstrap.dart",
+                  """      androidProvider: kReleaseMode
+                    ? AndroidProvider.playIntegrity
+                    : AndroidProvider.debug,
+                appleProvider: kReleaseMode
+                    ? AppleProvider.appAttest
+                    : AppleProvider.debug,""",
+                  """      providerAndroid: kReleaseMode
+                    ? AndroidProvider.playIntegrity
+                    : AndroidProvider.debug,
+                providerApple: kReleaseMode
+                    ? AppleProvider.appAttest
+                    : AppleProvider.debug,""",
+              ),
+              (
+                  "lib/features/notifications/data/notification_service.dart",
+                  """      textAccept: 'Accept',
+                textDecline: 'Decline',
+                duration: 30000,""",
+                  """      duration: 30000,""",
+              ),
+              (
+                  "lib/features/messages/presentation/chat_screen.dart",
+                  """import 'dart:async';
+          import 'dart:io';""",
+                  """import 'dart:async';
+          import 'dart:io';
+          import 'dart:ui' as ui;""",
+              ),
+              (
+                  "lib/features/messages/presentation/chat_screen.dart",
+                  """      final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: const ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'txt', 'zip']);
+                final file = result?.files.single;""",
+                  """      final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: const ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'txt', 'zip']);
+                final file = files.isEmpty ? null : files.first;""",
+              ),
+              (
+                  "lib/features/messages/presentation/chat_screen.dart",
+                  "BorderRadius.only(topStart:",
+                  "BorderRadiusDirectional.only(topStart:",
+              ),
+              (
+                  "lib/features/messages/presentation/chat_screen.dart",
+                  """TextDirection _detectTextDirection(String value) {
+                final arabic = RegExp(r'[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF]');
+                final latin = RegExp(r'[A-Za-z]');
+                final arabicMatch = arabic.firstMatch(value);
+                final latinMatch = latin.firstMatch(value);
+                if (arabicMatch == null) return TextDirection.ltr;
+                if (latinMatch == null) return TextDirection.rtl;
+                return arabicMatch.start <= latinMatch.start ? TextDirection.rtl : TextDirection.ltr;
+              }""",
+                  """ui.TextDirection _detectTextDirection(String value) {
+                final arabic = RegExp(r'[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF]');
+                final latin = RegExp(r'[A-Za-z]');
+                final arabicMatch = arabic.firstMatch(value);
+                final latinMatch = latin.firstMatch(value);
+                if (arabicMatch == null) return ui.TextDirection.ltr;
+                if (latinMatch == null) return ui.TextDirection.rtl;
+                return arabicMatch.start <= latinMatch.start ? ui.TextDirection.rtl : ui.TextDirection.ltr;
+              }""",
+              ),
+              (
+                  "lib/features/home/presentation/home_screen.dart",
+                  "import 'dart:async';",
+                  "import 'dart:async';\\nimport 'dart:ui' as ui;",
+              ),
+              (
+                  "lib/features/home/presentation/home_screen.dart",
+                  "textDirection: TextDirection.ltr",
+                  "textDirection: ui.TextDirection.ltr",
+              ),
+          ]
+
+          for relative, old, new in replacements:
+              path = root / relative
+              source = path.read_text()
+              count = source.count(old)
+              if count != 1:
+                  raise SystemExit(f"Expected one match in {relative}, found {count}: {old[:70]!r}")
+              path.write_text(source.replace(old, new, 1))
+
+          print(f"Applied {len(replacements)} Flutter compatibility fixes.")
+          PY
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -72,13 +162,20 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           p = Path("android/app/build.gradle.kts")
-          s = p.read_text()
-          import re
-          s, compile_count = re.subn(r"(?m)^\\s*compileSdk\\s*=.*$", "    compileSdk = 37", s, count=1)
-          s, min_count = re.subn(r"(?m)^\\s*minSdk\\s*=.*$", "        minSdk = 24", s, count=1)
-          if compile_count != 1 or min_count != 1:
-              raise SystemExit(f"Could not update Android SDK settings (compile={compile_count}, min={min_count})")
-          p.write_text(s)
+          lines = p.read_text().splitlines()
+          compile_found = False
+          min_found = False
+          for i, line in enumerate(lines):
+              stripped = line.strip()
+              if stripped.startswith("compileSdk") and "=" in stripped:
+                  lines[i] = "    compileSdk = 37"
+                  compile_found = True
+              elif stripped.startswith("minSdk") and "=" in stripped:
+                  lines[i] = "        minSdk = 24"
+                  min_found = True
+          if not compile_found or not min_found:
+              raise SystemExit(f"Could not update Android SDK settings (compile={compile_found}, min={min_found})")
+          p.write_text("\\n".join(lines) + "\\n")
           PY
           grep -nE "compileSdk|minSdk" android/app/build.gradle.kts
 
