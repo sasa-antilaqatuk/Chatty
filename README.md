@@ -1,5 +1,24 @@
 # Chatty
 
-Flutter-based bilingual real-time messaging application.
+مشروع تطبيق مراسلة مبني باستخدام Flutter، بواجهة عربية/إنجليزية ودعم RTL/LTR.
 
-See `GITHUB_ACTIONS_AR.md` for setup and build instructions.
+## تشغيل بناء APK عبر GitHub Actions
+
+ملف التشغيل الآلي موجود في `.github/workflows/chatty-ci.yml`.
+
+**المطلوب مرة واحدة فقط:** ارفع ملف المشروع `Chatty_GitHub_Actions_Ready.zip` إلى جذر المستودع (نفس مستوى ملف README)، ثم افتح تبويب **Actions** وشغّل **Chatty Android CI** أو انتظر التشغيل التلقائي بعد الرفع.
+
+بعد نجاح مهمة البناء:
+1. افتح تبويب **Actions**.
+2. افتح آخر تشغيل ناجح باسم **Chatty Android CI**.
+3. من قسم **Artifacts** نزّل `chatty-android-debug-apk`.
+4. فك ضغط ملف الـ Artifact وستجد `app-debug.apk` وملف التحقق `SHA256SUMS.txt`.
+
+> الـ APK الناتج نسخة Debug للاختبار، وليس إصدارًا نهائيًا للنشر على Google Play.
+
+## ملاحظات مهمة
+
+- GitHub Actions مسؤول عن بناء التطبيق واختباره فقط؛ لا يشغّل خدمة المحادثات.
+- التطبيق في النسخة الحالية مرتبط بـ Firebase. يلزم إعداد Firebase فعلي وتوليد `firebase_options.dart` وإعداد خدماته قبل تجربة تسجيل الدخول والمحادثات الحقيقية.
+- لا توجد بيانات Firebase حقيقية أو مفاتيح سرية ضمن ملف المشروع.
+- الميزات التي تحتاج خدمات خلفية، مثل OTP والإشعارات والمكالمات، لا تعتبر مختبرة على أجهزة حقيقية حتى إكمال إعدادها واختبارها.
