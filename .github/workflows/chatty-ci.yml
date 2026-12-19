@@ -43,91 +43,41 @@ jobs:
           from pathlib import Path
 
           root = Path("_chatty_source/Chatty_Complete_Project")
-          replacements = [
-              (
-                  "lib/core/config/firebase_bootstrap.dart",
-                  """      androidProvider: kReleaseMode
-                    ? AndroidProvider.playIntegrity
-                    : AndroidProvider.debug,
-                appleProvider: kReleaseMode
-                    ? AppleProvider.appAttest
-                    : AppleProvider.debug,""",
-                  """      providerAndroid: kReleaseMode
-                    ? AndroidProvider.playIntegrity
-                    : AndroidProvider.debug,
-                providerApple: kReleaseMode
-                    ? AppleProvider.appAttest
-                    : AppleProvider.debug,""",
-              ),
-              (
-                  "lib/features/notifications/data/notification_service.dart",
-                  """      textAccept: 'Accept',
-                textDecline: 'Decline',
-                duration: 30000,""",
-                  """      duration: 30000,""",
-              ),
-              (
-                  "lib/features/messages/presentation/chat_screen.dart",
-                  """import 'dart:async';
-          import 'dart:io';""",
-                  """import 'dart:async';
-          import 'dart:io';
-          import 'dart:ui' as ui;""",
-              ),
-              (
-                  "lib/features/messages/presentation/chat_screen.dart",
-                  """      final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: const ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'txt', 'zip']);
-                final file = result?.files.single;""",
-                  """      final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: const ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'txt', 'zip']);
-                final file = files.isEmpty ? null : files.first;""",
-              ),
-              (
-                  "lib/features/messages/presentation/chat_screen.dart",
-                  "BorderRadius.only(topStart:",
-                  "BorderRadiusDirectional.only(topStart:",
-              ),
-              (
-                  "lib/features/messages/presentation/chat_screen.dart",
-                  """TextDirection _detectTextDirection(String value) {
-                final arabic = RegExp(r'[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF]');
-                final latin = RegExp(r'[A-Za-z]');
-                final arabicMatch = arabic.firstMatch(value);
-                final latinMatch = latin.firstMatch(value);
-                if (arabicMatch == null) return TextDirection.ltr;
-                if (latinMatch == null) return TextDirection.rtl;
-                return arabicMatch.start <= latinMatch.start ? TextDirection.rtl : TextDirection.ltr;
-              }""",
-                  """ui.TextDirection _detectTextDirection(String value) {
-                final arabic = RegExp(r'[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF]');
-                final latin = RegExp(r'[A-Za-z]');
-                final arabicMatch = arabic.firstMatch(value);
-                final latinMatch = latin.firstMatch(value);
-                if (arabicMatch == null) return ui.TextDirection.ltr;
-                if (latinMatch == null) return ui.TextDirection.rtl;
-                return arabicMatch.start <= latinMatch.start ? ui.TextDirection.rtl : ui.TextDirection.ltr;
-              }""",
-              ),
-              (
-                  "lib/features/home/presentation/home_screen.dart",
-                  "import 'dart:async';",
-                  "import 'dart:async';\\nimport 'dart:ui' as ui;",
-              ),
-              (
-                  "lib/features/home/presentation/home_screen.dart",
-                  "textDirection: TextDirection.ltr",
-                  "textDirection: ui.TextDirection.ltr",
-              ),
-          ]
 
-          for relative, old, new in replacements:
+          def replace_once(relative, old, new):
               path = root / relative
               source = path.read_text()
               count = source.count(old)
               if count != 1:
-                  raise SystemExit(f"Expected one match in {relative}, found {count}: {old[:70]!r}")
+                  raise SystemExit(f"{relative}: expected one occurrence, found {count} for {old!r}")
               path.write_text(source.replace(old, new, 1))
 
-          print(f"Applied {len(replacements)} Flutter compatibility fixes.")
+          firebase = "lib/core/config/firebase_bootstrap.dart"
+          replace_once(firebase, "androidProvider:", "providerAndroid:")
+          replace_once(firebase, "appleProvider:", "providerApple:")
+
+          notifications = "lib/features/notifications/data/notification_service.dart"
+          replace_once(
+              notifications,
+              "      textAccept: 'Accept',\\n      textDecline: 'Decline',\\n",
+              "",
+          )
+
+          chat = "lib/features/messages/presentation/chat_screen.dart"
+          replace_once(chat, "import 'dart:io';", "import 'dart:io';\\nimport 'dart:ui' as ui;")
+          replace_once(chat, "FilePicker.platform.pickFiles(", "FilePicker.pickFiles(")
+          replace_once(chat, "final result = await FilePicker.pickFiles(", "final files = await FilePicker.pickFiles(")
+          replace_once(chat, "final file = result?.files.single;", "final file = files.isEmpty ? null : files.first;")
+          replace_once(chat, "BorderRadius.only(topStart:", "BorderRadiusDirectional.only(topStart:")
+          replace_once(chat, "TextDirection _detectTextDirection(", "ui.TextDirection _detectTextDirection(")
+          source = (root / chat).read_text()
+          (root / chat).write_text(source.replace("TextDirection.", "ui.TextDirection."))
+
+          home = "lib/features/home/presentation/home_screen.dart"
+          replace_once(home, "import 'dart:async';", "import 'dart:async';\\nimport 'dart:ui' as ui;")
+          replace_once(home, "textDirection: TextDirection.ltr", "textDirection: ui.TextDirection.ltr")
+
+          print("Applied verified Firebase, CallKit, File Picker, RTL and Android API compatibility fixes.")
           PY
 
       - name: Set up Java 17
